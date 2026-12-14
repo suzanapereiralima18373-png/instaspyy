@@ -54,13 +54,15 @@ export default async function handler(req, res) {
   const productName =
     amount === 990 ? "Spy Omega - Oferta Especial" : "Spy Omega";
 
+  const productHash =
+    process.env.PINGUPAG_PRODUCT_HASH || "prod_a94e6607511b964b";
+
   const payload = {
     amount,
     currency: "BRL",
-    payment_method: "pix",
     description: productName,
     reference,
-    source: "api_externa",
+    productHash,
     postback_url: `${PUBLIC_BASE_URL}/api/payment/webhook`,
     customer: {
       name,
