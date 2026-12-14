@@ -94,13 +94,21 @@ export default async function handler(req, res) {
       null;
 
     if (!response.ok) {
-      const message =
+      const providerMessage =
         data?.message ||
         data?.error ||
         "A PinguPag não conseguiu criar a cobrança Pix.";
+      // Keep the diagnostic useful without exposing customer data or credentials.
+      console.error("PinguPag create transaction failed", {
+        httpStatus: response.status,
+        providerMessage: String(providerMessage).slice(0, 240),
+      });
       return res
         .status(response.status >= 400 && response.status < 500 ? response.status : 502)
-        .json({ error: message });
+        .json({
+          error: `${providerMessage} (PinguPag HTTP ${response.status})`,
+          code: "PINGUPAG_TRANSACTION_REJECTED",
+        });
     }
 
     if (!pixCode) {
