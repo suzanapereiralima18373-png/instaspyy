@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 const PINGUPAG_ENDPOINT =
   process.env.PINGUPAG_API_URL ||
-  "https://pagamento-processador.org.ua/api/v1/transaction";
+  "https://pagamento-processador.org.ua/gateway/v1/transaction";
 
 const PUBLIC_BASE_URL = "https://instaspyy.vercel.app";
 
