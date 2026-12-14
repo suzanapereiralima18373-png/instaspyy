@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 const PINGUPAG_ENDPOINT =
   process.env.PINGUPAG_API_URL ||
-  "https://pagamento-processador.org.ua/gateway/v1/transaction";
+  "https://pagamento-processador.org.ua/api/v1/transaction";
 
 const PUBLIC_BASE_URL = "https://instaspyy.vercel.app";
 
@@ -18,8 +18,6 @@ export default async function handler(req, res) {
   const phone = String(req.body?.phone || "").replace(/\D/g, "");
   const document = String(req.body?.document || "").replace(/\D/g, "");
 
-  // The checkout currently offers only these two prices. Never trust an
-  // arbitrary amount supplied by the browser.
   const allowedAmounts = [9.9, 14.9];
   if (
     !Number.isFinite(amountInReais) ||
@@ -57,6 +55,7 @@ export default async function handler(req, res) {
   const payload = {
     amount,
     currency: "BRL",
+    payment_method: "pix",
     description: productName,
     reference,
     source: "api_externa",
@@ -96,16 +95,21 @@ export default async function handler(req, res) {
       const providerMessage =
         data?.message ||
         data?.error ||
+        data?.errors ||
         "A PinguPag não conseguiu criar a cobrança Pix.";
-      // Keep the diagnostic useful without exposing customer data or credentials.
       console.error("PinguPag create transaction failed", {
         httpStatus: response.status,
-        providerMessage: String(providerMessage).slice(0, 240),
+        providerMessage:
+          typeof providerMessage === "string"
+            ? providerMessage.slice(0, 240)
+            : JSON.stringify(providerMessage).slice(0, 240),
+        providerCode: data?.code || data?.error_code || null,
+        endpointPath: new URL(PINGUPAG_ENDPOINT).pathname,
       });
       return res
         .status(response.status >= 400 && response.status < 500 ? response.status : 502)
         .json({
-          error: `${providerMessage} (PinguPag HTTP ${response.status})`,
+          error: `${typeof providerMessage === "string" ? providerMessage : "A PinguPag rejeitou os dados enviados."} (PinguPag HTTP ${response.status})`,
           code: "PINGUPAG_TRANSACTION_REJECTED",
         });
     }
@@ -135,6 +139,7 @@ export default async function handler(req, res) {
     });
   } catch (error) {
     const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
+    console.error("PinguPag connection failed", { name: error?.name || "Error" });
     return res.status(502).json({
       error: timedOut
         ? "A PinguPag demorou para responder. Tente novamente."
