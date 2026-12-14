@@ -59,8 +59,7 @@ export default async function handler(req, res) {
     currency: "BRL",
     description: productName,
     reference,
-    // Official gateway docs allow external API orders without a catalog product hash.
-    source: "api_externa",
+    productHash: process.env.PINGUPAG_PRODUCT_HASH || "prod_a94e6607511b964b",
     postback_url: `${PUBLIC_BASE_URL}/api/payment/webhook`,
     customer: {
       name,
