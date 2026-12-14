@@ -59,7 +59,7 @@ export default async function handler(req, res) {
     currency: "BRL",
     description: productName,
     reference,
-    productHash: process.env.PINGUPAG_PRODUCT_HASH || "prod_a94e6607511b964b",
+    source: "api_externa",
     postback_url: `${PUBLIC_BASE_URL}/api/payment/webhook`,
     customer: {
       name,
